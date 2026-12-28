@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="450" viewBox="0 0 920 450" role="img">
+<title>ATC300 · Torque paths</title>
+<rect width="920" height="450" rx="18" fill="#101d2e"/>
+<g font-family="Arial, sans-serif" fill="#eaf3ff" font-size="17">
+<text x="36" y="46" font-weight="bold" font-size="24">ATC300 · Torque paths</text>
+<text x="36" y="77" fill="#abc0d5">Schematic · two external gear meshes · nominal ratio 1:1</text>
+<g stroke-width="5" fill="none" stroke="#ffb66c"><path d="M64 148H844l-14 -9m14 9l-14 9"/></g>
+<g stroke="#44dcc8" stroke-width="5" fill="none"><path d="M260 148V238M632 295H844l-14 -9m14 9l-14 9"/></g>
+<rect x="181" y="177" width="158" height="44" rx="9" fill="#204a51" stroke="#44dcc8"/>
+<g text-anchor="middle"><text x="260" y="205">Clutch pack</text>
+<text x="125" y="127">Input T</text><text x="753" y="127" fill="#ffb66c">Rear shaft</text>
+<text x="770" y="275" fill="#44dcc8">Front shaft</text>
+<circle cx="260" cy="295" r="56" fill="#173747" stroke="#44dcc8" stroke-width="3"/><text x="260" y="289">Drive</text><text x="260" y="313" fill="#44dcc8">41 teeth</text>
+<circle cx="418" cy="295" r="102" fill="#173747" stroke="#44dcc8" stroke-width="3"/><text x="418" y="289">Idler</text><text x="418" y="313" fill="#44dcc8">75 teeth</text>
+<circle cx="576" cy="295" r="56" fill="#173747" stroke="#44dcc8" stroke-width="3"/><text x="576" y="289">Output</text><text x="576" y="313" fill="#44dcc8">41 teeth</text>
+</g>
+<text x="36" y="428" fill="#abc0d5">Two external meshes preserve the direction of rotation. The output and drive gears have equal tooth counts.</text>
+</g></svg>
