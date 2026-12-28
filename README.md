@@ -1,106 +1,108 @@
-# BMW xDrive ATC300 · исследование распределения момента
+# BMW xDrive ATC300 · Torque split research
 
-[English overview](README.en.md) · [Источники](SOURCES.md) · [Как помочь](CONTRIBUTING.md) · [Python](display.py)
+[Sources](SOURCES.md) · [Contributing](CONTRIBUTING.md) · [Python example](display.py)
 
-**Ищем участников исследования.** Какую долю входного момента получает передний кардан BMW E60/E61 при разных состояниях многодисковой муфты? Мы изучаем DSC8+, VGSG90 и ZF 6HP. Приглашаем специалистов по трансмиссиям, диагностике и обработке сигналов проверить формулы и предложить контрпримеры в [Issues](https://github.com/trayracord1-dotcom/bmw-atc300-research/issues).
+How much torque reaches the front propshaft of a BMW E60 or E61? This study examines what can be inferred from DSC8+, VGSG90 and ZF 6HP signals. It includes a simple model for displaying estimated axle shares and a physical model for evaluating the uncertainty of those estimates.
 
-## Расчётная модель
+**Help us validate the model.** We welcome contributions from drivetrain engineers, BMW diagnostic specialists and researchers working with test rigs. Please share a public reference, a reproducible calculation or an anonymized summary in [GitHub Issues](https://github.com/trayracord1-dotcom/bmw-atc300-research/issues). The most useful evidence would be a comparison of MK_IST with independently measured shaft torque during slip and static engagement.
 
-T — положительный момент на входе ATC300 после коробки и гидротрансформатора. M — установленный момент блокировки MK_IST в Н·м. Модель предполагает равный спрос осей и принимает M за номинальную способность муфты.
+## Display model
+
+Let T be positive torque at the transfer case input, downstream of the torque converter and gearbox. Let M be the valid MK_IST locking torque in Nm. The model assumes equal demand on both axles and treats M as nominal clutch capacity.
 
     F = min(T / 2, M)
     R = T − F
-    Перед = round_half_up(100 × F / T)
-    Зад = 100 − Перед
+    Front (%) = round_half_up(100 × F / T)
+    Rear (%) = 100 − Front (%)
 
-При M ≥ T/2 результат 50/50. Ниже этого порога передняя доля снижается пропорционально M. Доли округляются до целого процента с сохранением суммы 100. При недостоверных входах расчёт пропускается. Нулевой M допустим при валидном ответе. Погрешность реальной доли пока неизвестна.
+When M reaches half the input torque, the model displays 50/50. Below that threshold, the front share decreases in proportion to M at fixed T. Missing or invalid inputs yield no estimate. A valid zero reading gives 0/100. Integer percentages describe the display resolution. The accuracy of the physical torque estimate remains unverified.
 
-![Расчётная доля передней и задней оси](split.svg)
+![Front and rear shares versus M/T](split.svg)
 
-| T, Н·м | M, Н·м | Перед / зад |
+| T (Nm) | M (Nm) | Front / rear (%) |
 |---:|---:|---:|
 | 253 | 418 | 50/50 |
-| 253 | 126,5 | 50/50 |
+| 253 | 126.5 | 50/50 |
 | 253 | 100 | 40/60 |
 | 253 | 95 | 38/62 |
 | 200 | 75 | 38/62 |
 | 200 | 0 | 0/100 |
 
-Предел 50% спереди выбран для этой модели. BMW описывает 40/60 при обычном движении с малым скольжением и перераспределение в зависимости от сцепления. При удержании передняя ветвь может получать больше половины. [BMW ST608, E60/E61](https://bmwtechinfo.bmwgroup.com/tech_training_manual/ST608%20xDrive%20Dynamics.pdf#page=56)
+The 50% front ceiling is a modelling choice. BMW describes 40/60 for normal driving with minimal clutch slip and changes in distribution with available traction. The front axle can receive more than half of the torque under static engagement. [BMW ST608, E60/E61](https://bmwtechinfo.bmwgroup.com/tech_training_manual/ST608%20xDrive%20Dynamics.pdf#page=56)
 
-## Механика и входной момент
+## Mechanical layout and input torque
 
-![Упрощённая схема ATC300](driveline.svg)
+![Simplified ATC300 torque paths](driveline.svg)
 
-Вход раздатки постоянно связан с задней ветвью. Передняя подключается через пакет фрикционов и два внешних зубчатых зацепления. Числа зубьев 41 → 75 → 41 дают одинаковое направление и K_ref = (75/41) × (41/75) = 1 для идеального приведения момента с пакета на передний кардан. [BMW ST608, схема](https://bmwtechinfo.bmwgroup.com/tech_training_manual/ST608%20xDrive%20Dynamics.pdf#page=53) · [Ведущая](https://maktrans.net/DRVG-ATC-300) · [Промежуточная](https://maktrans.net/IDLERG-ATC-300) · [Выходная](https://maktrans.net/FA-GEAR-ATC300)
+The input is permanently connected to the rear branch. A multi-plate clutch connects the front branch through two external gear meshes. The catalog tooth counts of 41, 75 and 41 give the same direction of rotation and an ideal torque ratio of K_ref = (75/41) × (41/75) = 1 from the clutch to the front propshaft. [BMW ST608, ATC300 layout](https://bmwtechinfo.bmwgroup.com/tech_training_manual/ST608%20xDrive%20Dynamics.pdf#page=53) · [Drive gear](https://maktrans.net/DRVG-ATC-300) · [Idler](https://maktrans.net/IDLERG-ATC-300) · [Output gear](https://maktrans.net/FA-GEAR-ATC300)
 
-При установившейся тяге T = T_турбина × i_gear × η_gearbox. Для исследованного профиля 6HP использованы отношения 4,171 / 2,340 / 1,521 / 1,143 / 0,867 / 0,691. Передачу проверяют по оборотам турбины и выхода. DDE выдаёт расчётный момент. Его соответствие чистому моменту на входе гидротрансформатора T_net требует проверки.
+Under steady positive traction, T = T_turbine × i_gear × η_gearbox. The 6HP profile used in this study has forward ratios of 4.171, 2.340, 1.521, 1.143, 0.867 and 0.691. Check the selected gear against the turbine-to-output speed ratio. DDE reports a calculated engine torque. Its equivalence to net converter input torque T_net requires independent verification.
 
-| WK гидротрансформатора | Момент на входе коробки |
+| Converter lock-up clutch (WK) | Gearbox input torque model |
 |---|---|
-| Замкнута | T_net при малой разности оборотов насоса и турбины |
-| Открыта | T_net × TR(s) |
-| Регулируется | T_net + (TR(s) − 1) × (n_насос / K(s))² |
+| Locked | T_net when pump and turbine speeds are close |
+| Open | T_net × TR(s) |
+| Controlled slip | T_net + (TR(s) − 1) × (n_pump / K(s))² |
 
-s = n_турбина / n_насос. TR — коэффициент трансформации, K — характеристика насосного колеса. При регулируемой WK насосная часть должна лежать в пределах 0…T_net. Для расчёта нужны карты конкретного гидротрансформатора, КПД и согласованные по времени данные.
+Here s = n_turbine / n_pump. TR is the torque ratio and K is the pump capacity factor in consistent units. With controlled slip the pump contribution must be between zero and T_net. The calculation requires the correct converter maps, gearbox efficiency and time-aligned signals.
 
-## Запрос DSC и обратная связь VGSG
+## DSC request and VGSG feedback
 
-DSC8+ учитывает педаль, момент и обороты двигателя, скорость, передачу и угол руля. Затем учитываются различия окружностей шин, тяга и динамика автомобиля. [BMW E60, Pilot control](https://share.qclt.com/bmw%E8%B5%84%E6%96%99/ICT/English/Participant_manual/mfp-tnu_e60mu_en.pdf#page=41)
+DSC8+ uses accelerator position, engine torque and speed, vehicle speed, gear and steering angle. It also accounts for differences in tyre circumference, traction and vehicle dynamics. [BMW E60, Pilot control](https://share.qclt.com/bmw%E8%B5%84%E6%96%99/ICT/English/Participant_manual/mfp-tnu_e60mu_en.pdf#page=41)
 
-| Сигнал | Расшифровка |
+| Diagnostic signal | Interpretation |
 |---|---|
-| MK_SOLL, 21 08 | Запрос S = U16 BE × 10/256 Н·м |
-| MK_IST, 21 09 | Установленное значение M = U16 BE × 10/256 Н·м |
-| DSC STATUS_CAN, 21 04 | KUPPLUNG обозначен как MK_IST. Масштаб DSC требует проверки |
+| MK_SOLL, 21 08 | Requested locking torque S = U16 BE × 10/256 Nm |
+| MK_IST, 21 09 | Set locking torque M = U16 BE × 10/256 Nm |
+| DSC STATUS_CAN, 21 04 | KUPPLUNG is labelled MK_IST. The DSC scaling requires verification. |
 
-В исследованных образах SP-Daten 67.1 DXC860 передаёт CAN 0x0BB длиной 4 байта. VGSG90 использует первые три. В обычной ветви U = B0 + 256 × B1, а 21 08 возвращает U старшим байтом вперёд. Внутреннее преобразование даёт floor(5U/16) в единицах 1/8 Н·м. Назначение четвёртого байта и карты формирования задания DSC остаются открытыми.
+In the analysed SP-Daten 67.1 versions, DXC860 transmits a four-byte CAN frame with ID 0x0BB. VGSG90 uses the first three bytes. In its normal receive path, U = B0 + 256 × B1. The 21 08 response returns U in big-endian order. The internal conversion gives floor(5U/16) in units of 1/8 Nm. The meaning of the fourth byte and the DSC demand maps remain open questions.
 
-Для проверки исполнения полезны M − S и S/T. При прямом скольжении и допущении, что запрос равен целевому моменту трения, эквивалент запрошенной передней доли равен 100 × S/T при 0 ≤ S ≤ T. При удержании S/T характеризует запас задания относительно входа.
+Use M − S to examine tracking and S/T to express the request relative to input torque. During forward slip, if requested capacity equals target friction torque, the equivalent requested front share is 100 × S/T for 0 ≤ S ≤ T. Under static engagement S/T describes the size of the request relative to the input.
 
-## Как формируется MK_IST
+## How VGSG90 calculates MK_IST
 
-Обратная характеристика VGSG90 переводит скорректированный угол актуатора в момент. На положительной ветви для соседних узлов угла y и момента x применяется целочисленная интерполяция.
+An inverse map converts corrected actuator position to torque. On the positive branch the controller interpolates between adjacent angle codes y and torque codes x using integer arithmetic.
 
-    u = 16 × угол_в_градусах + поправка
+    u = 16 × angle_in_degrees + correction
     t8 = x[i] + floor((u − y[i]) × (x[i+1] − x[i]) / (y[i+1] − y[i]))
     M = floor(16 × t8 / 5) × 10/256
 
-Из 15 вариантов резистора с архивом совместимы C/H/N с масштабом 1,000. При привязке по одной устойчивой паре расчётное начало положительной ветви равно 135,5°. Ориентир 1400 Н·м находится около 196,78° за пределами записанного диапазона. Соседние коды дают 1399,375 и 1401,375 Н·м. Наклон карты меняется от 2,46 до 32,08 Н·м на градус. При M ≈ 154,73 Н·м доля расчётного хода составляет 31,52%, доля шкалы момента — 11,05%.
+Of 15 resistor classes, C, H and N with scale 1.000 fit the archive. Using one stable pair as a reference gives a calculated start of the positive branch at 135.5°. The 1400 Nm target lies near 196.78°, beyond the recorded angular range. The two adjacent codes give 1399.375 and 1401.375 Nm. The map slope varies from 2.46 to 32.08 Nm per degree. At M ≈ 154.73 Nm the calculated travel is 31.52% of the reference range and the torque is 11.05% of the scale.
 
-Программа выбирает одну из двух поправок положения. В регулярной ветви предел шага изменяется от 10° до 0,25° по индексу пробега. При включённых функциях поправка по пробегу лежит в пределах −0,6875…+0,5625°, по температуре −0,375…+0,8125°. Эти составляющие уже входят в калибровку.
+The controller selects one of two position corrections. In the regular adaptation path the step limit varies from 10° to 0.25° with the mileage index. When enabled, the mileage correction spans −0.6875° to +0.5625° and the temperature correction spans −0.375° to +0.8125°. Both are included in the calibration.
 
-При опорном ходе блок интегрирует внутренний сигнал тока по перемещению и вычитает фоновое сопротивление и динамическую составляющую. Диагностический ток 21 02 имеет шаг 0,1 А и отдельную обработку. Для перехода от тока к усилию нужны характеристика двигателя, потери и профиль кулачка. [BMW ST608, опорный ход](https://bmwrepairguide.com/virtual-library/technical-training/ST608%20xDrive%20Dynamics.pdf#page=28)
+During the reference run the controller integrates an internal current signal over actuator travel and subtracts background resistance and a dynamic term. Diagnostic current 21 02 has a resolution of 0.1 A and a separate processing path. Estimating clamp force from current requires motor characteristics, losses and the cam lift profile. [BMW ST608, reference run](https://bmwrepairguide.com/virtual-library/technical-training/ST608%20xDrive%20Dynamics.pdf#page=28)
 
-При квазистатическом движении F_осевое = η × M_привода / (dh/dθ), где h — ход пакета, θ — угол в радианах на том же валу. Способность пакета C ≈ z × μ × F_осевое × R_эфф. Для примера при 12 поверхностях, μ = 0,1 и радиусе 50…67,175 мм момент 154,73 Н·м требует 1,92…2,58 кН. Радиусы взяты по габаритам ремонтного комплекта. Рабочая дорожка и трение неизвестны. Вычисление усилия из M с последующим возвратом к C даёт круговую зависимость. [Механика многодисковой муфты](https://mechanics.ju.se/MachineElements/brakes-clutches.html) · [Комплект ATC300](https://maktrans.net/komplekt-stalnyh-c-vosstanovlennoj-shagrenju-i-frikcionnyh-diskov-sceplenija-razdatochnyh-korobok-bmw-atc300-atc400-7-stalnyh-diskov-6-frikcionnyh-diskov-atc-ref-7s6f-1)
+For quasi-static motion, axial force F_axial = η × M_drive / (dh/dθ), where h is pack displacement and θ is the angle in radians on the same shaft as M_drive. Clutch capacity C ≈ z × μ × F_axial × R_eff. With 12 friction interfaces, μ = 0.1 and a radius of 50–67.175 mm, a capacity of 154.73 Nm would require 1.92–2.58 kN. The radii are based on repair kit dimensions. Actual contact geometry and friction are unknown. Inferring force from M and then using that force to estimate C would be circular. [Multi-plate clutch mechanics](https://mechanics.ju.se/MachineElements/brakes-clutches.html) · [ATC300 kit](https://maktrans.net/komplekt-stalnyh-c-vosstanovlennoj-shagrenju-i-frikcionnyh-diskov-sceplenija-razdatochnyh-korobok-bmw-atc300-atc400-7-stalnyh-diskov-6-frikcionnyh-diskov-atc-ref-7s6f-1)
 
-## Состояние муфты и физическая оценка
+## Clutch state and physical torque
 
-Команды 5, 10 и 16 означают увеличение, уменьшение и удержание задания. В специальной последовательности 55 используется цель 1400 Н·м. Допуск регулятора при 418 Н·м равен 26,25 Н·м, при 1400 Н·м обнуляется. Внутренняя величина сравнения может получать как оценку по углу, так и саму цель. Для механического замыкания нужна отдельная проверка движения под нагрузкой.
+Commands 5, 10 and 16 increase, decrease and hold the setting. Special sequence 55 uses a 1400 Nm target. The controller tolerance is 26.25 Nm at a target of 418 Nm and zero at 1400 Nm. The comparison variable can contain the angle-based estimate or a copy of the target. A mechanical lock requires independent evidence from shaft motion under load.
 
-Для четырёх колёс DSC скорости переводятся в об/мин с учётом эффективных радиусов. Среднее по каждой оси умножается на отношение главной пары. Δn = n_зад − K_ref × n_перед. Учитываются поворот, квантование и временной разброс. При подтверждённом поджатии и положительной Δn выше погрешности возможен прямой поток через скользящую муфту.
+Convert all four DSC wheel speeds to rpm using effective rolling radii. Multiply each axle mean by its final drive ratio. The relative speed is Δn = n_rear − K_ref × n_front. Account for cornering, quantization and timing uncertainty. A positive Δn above the uncertainty band with confirmed clutch engagement supports forward slip.
 
-| Состояние | Вывод при положительной тяге без циркуляции мощности |
+| State | Positive traction without circulating power |
 |---|---|
-| OPEN | 0/100 при пренебрежении остаточным трением |
-| SLIPPING | F = k × M при прямом скольжении и независимо установленном k |
-| LOCKED | F + R = T, 0 ≤ F ≤ min(T, C). Реакция зависит от нагрузки |
-| UNKNOWN | Доля недоступна |
+| OPEN | 0/100 when residual drag is negligible |
+| SLIPPING | F = k × M for forward slip with independently calibrated k |
+| LOCKED | F + R = T and 0 ≤ F ≤ min(T, C). The reaction depends on axle loads. |
+| UNKNOWN | Share unavailable |
 
-k = F/M при скольжении требует независимого измерения передней ветви. При удержании это отношение меняется вместе с нагрузкой. Для интервалов T и M при прямом скольжении передняя доля лежит между k_min × M_min / T_max и k_max × M_max / T_min. Если известен только предел C < T_min, возможна верхняя граница C/T_min. Статусы ESTIMATED, UPPER_BOUND и UNAVAILABLE отражают доступность оценки. При неоднозначном округлении интервала единственная пара скрывается.
+During slip, k = F/M requires an independent front torque measurement. Under static engagement this ratio varies with load. For intervals of T and M during forward slip, the front fraction ranges from k_min × M_min / T_max to k_max × M_max / T_min. A verified capacity limit C < T_min provides an upper bound C/T_min. The physical estimator uses ESTIMATED, UPPER_BOUND and UNAVAILABLE. It reports a single pair only when the interval rounds consistently.
 
-Сценарий для замкнутой муфты на прямой горизонтальной дороге использует f = f_static − h × a/(L × g) + b/T. Здесь h — высота центра масс, L — база, a — продольное ускорение, b — отклонение реакции в Н·м. Пропорциональность тяги нормальным нагрузкам является допущением. [KAIST, разделы 3–5](https://acl.kaist.ac.kr/wp-content/uploads/2021/10/2016FISITA_JHJ.pdf)
+One locked-clutch scenario on a straight, level road uses f = f_static − h × a/(L × g) + b/T. Here h is centre-of-mass height, L is wheelbase, a is longitudinal acceleration and b is a torque bias in Nm. This assumes traction proportional to normal loads. [KAIST, sections 3–5](https://acl.kaist.ac.kr/wp-content/uploads/2021/10/2016FISITA_JHJ.pdf)
 
-## Проверка и пределы применимости
+## Evidence and limitations
 
-- В архиве 2669 запросов и 2659 показаний обратной связи. Все 41 различных положительных кода запроса совместимы с шагом около 0,91564 Н·м. Для декодирования сохраняется масштаб 10/256.
-- Среди 1706 троек SOLL–IST–SOLL в пределах 500 мс найдено 27 с одинаковым запросом выше 100 Н·м. Разность M − S составила от −0,742 до +9,648 Н·м. Максимум 3,24% характеризует эту выборку. При нулевом запросе встречался M до 1,484 Н·м.
-- Все 67 положительных троек с одинаковым M вокруг чтения угла воспроизведены до диагностического кода. Это шесть различных пар, только одна выше 2 Н·м. Ещё 33 отсчёта Probe совместимы с картой.
-- В четырёх окнах Probe P2 расчётный вход лежал в пределах 40,09…146,62 Н·м при M = 154,73 Н·м. Модель даёт 50/50 во всех четырёх. Даже при C = M и замыкании допустимый интервал передней доли по одному пределу равен 0…100%. В двух окнах с колёсами разность средних скоростей осей составила −0,1125 и −0,225 км/ч. Неопределённость радиусов и времени затрудняет определение знака скольжения.
-- Из 15 совпадений по целой секунде с положительным DDE и WK = 2 пять дали M < T. Только одно сохранило передачу и WK на соседних отсчётах. Там DDE быстро менялся. Отношение 38,97% встретилось рядом с переключением.
+- The archive contains 2,669 requests and 2,659 feedback readings. All 41 distinct positive request codes fit a candidate step of about 0.91564 Nm. The diagnostic decoding scale remains 10/256.
+- Among 1,706 SOLL–IST–SOLL triplets spanning up to 500 ms, 27 had matching requests above 100 Nm. M − S ranged from −0.742 to +9.648 Nm. The largest relative discrepancy was 3.24% in this sample. At zero request, M reached 1.484 Nm.
+- The inverse map reproduced all 67 positive observations bracketed by equal M readings. They represent six distinct pairs, only one above 2 Nm. A further 33 Probe readings fit the map.
+- Four Probe P2 windows had estimated input torque of 40.09–146.62 Nm with M = 154.73 Nm. The display model gives 50/50 in all four. Even with C = M and a locked clutch, the capacity constraint alone allows front fractions of 0–100%. The two windows with wheel data showed rear minus front mean speeds of −0.1125 and −0.225 km/h. Radius and timing uncertainty prevent a reliable slip direction estimate.
+- Of 15 legacy observations with positive DDE torque and WK = 2 in the same recorded second, five gave M < T. Only one retained the same gear and WK at adjacent samples. DDE torque changed rapidly in that case. The 38.97% ratio occurred near a gear change.
 
-В архиве отсутствуют синхронные S и подтверждённый T. Независимых моментов карданов также нет. Для проверки физической модели нужны одновременные моменты на входе и ветвях, скорости сторон пакета и состояние управления. Приоритет для проверки расчётной модели — устойчивые окна по обе стороны порога T/2.
+The archive lacks synchronized S and verified T, as well as independent propshaft torque measurements. A physical validation needs simultaneous measurements of input and branch torques, speeds on both sides of the clutch and control state. For display validation, stable windows on both sides of T/2 are particularly useful.
 
-## Воспроизведение
+## Reproduce the calculation
 
-Запустите `python display.py` в Python 3. Пример использует стандартную библиотеку и синтетические данные. Для независимой проверки см. [руководство для участников](CONTRIBUTING.md).
+Run `python display.py` with Python 3. The example uses the standard library and synthetic inputs. See [Contributing](CONTRIBUTING.md) for ways to help.
