@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="450" viewBox="0 0 920 450" role="img">
+<title>ATC300 · Calculated axle shares</title>
+<rect width="920" height="450" rx="18" fill="#101d2e"/>
+<g font-family="Arial, sans-serif" fill="#eaf3ff" font-size="17">
+<text x="36" y="46" font-weight="bold" font-size="24">ATC300 · Calculated axle shares</text>
+<text x="36" y="77" fill="#abc0d5">Equal demand model · M = MK_IST · T = transfer case input torque</text>
+<g stroke="#3b5068" stroke-width="1">
+<path d="M92 340H840"/>
+<path d="M92 282.5H840"/>
+<path d="M92 225H840"/>
+<path d="M92 167.5H840"/>
+<path d="M92 110.00000000000003H840"/>
+<path d="M92 110V340M466 110V340" stroke-dasharray="5 6"/></g>
+<g text-anchor="end"><text x="76" y="346">0%</text>
+<text x="76" y="288.5">25%</text>
+<text x="76" y="231">50%</text>
+<text x="76" y="173.5">75%</text>
+<text x="76" y="116.00000000000003">100%</text></g>
+<g text-anchor="middle"><text x="92" y="369">0</text>
+<text x="279" y="369">0.25</text>
+<text x="466" y="369">0.5</text>
+<text x="653" y="369">0.75</text>
+<text x="840" y="369">1</text></g>
+<path d="M92 340L466 225H840" stroke="#44dcc8" stroke-width="5" fill="none"/>
+<path d="M92 110L466 225H840" stroke="#ffb66c" stroke-width="4" stroke-dasharray="10 7" fill="none"/>
+<text x="152" y="147" fill="#ffb66c">Rear</text><text x="152" y="302" fill="#44dcc8">Front</text>
+<text x="485" y="205">50 / 50</text><text x="466" y="408" text-anchor="middle">M / T</text>
+</g></svg>
